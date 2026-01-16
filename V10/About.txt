@@ -1,0 +1,6 @@
+Continue to V9...
+
+Done with the APP - Basic Core Functionality, including all the other tabs and functions...
+Now, need to tweak some more settings and conditions and UI accordingly
+
+in V11 - Need to include Backend Jobs - Daily Reminders & Monthly Report (Summary tab export to mail id)... + Celery & Redis Cache

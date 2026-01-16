@@ -1,0 +1,10 @@
+Continue from V6...
+
+Doing frontend, and implementing some new ideas :
+- https://www.geeksforgeeks.org/web-templates/how-to-create-glassmorphism-login-form-in-html-and-css/ = Glassmorphism CSS
+- https://github.com/SortedCoding/Glassmorphism-Login-Form = Glassmorphism Code Logic
+- check the INFO Docs...
+
+Included Frontend part of Login, Logout, Dashboard of Admin and User
+
+in V8, we'll do more pages of other APIs we've created

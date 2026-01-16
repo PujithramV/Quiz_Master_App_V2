@@ -1,0 +1,1 @@
+This app.py helps to check the APIs of Login, Logout and Registration of a User with FlaskSecurity and usage of RESTfulAPIs

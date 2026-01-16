@@ -1,0 +1,5 @@
+Continue from V8...
+
+Implemented the Full Basic Quiz App - Except Summary Tab
+
+Need to do other Milestones - Redis Cache & Celery & Daily Reminders, Backend Jobs in upcoming versions (V10 /11 / etc...)

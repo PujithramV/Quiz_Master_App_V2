@@ -1,0 +1,460 @@
+from flask_restful import Resource
+from flask import request
+from flask_security import roles_required, auth_required
+from models import db, Subject, Chapter, Quiz, Questions
+
+
+
+# Subject Classes
+class SubjectList(Resource):
+    @auth_required('token')
+    def get(self):
+        subjects = Subject.query.all()
+        return [
+            {
+                "sub_id": s.sub_id,
+                "sub_name": s.sub_name,
+                "sub_about": s.sub_about
+            } for s in subjects
+        ], 200
+
+    @roles_required('admin')
+    def post(self):
+        data = request.get_json()
+        sub_name = data.get('sub_name')
+        sub_about = data.get('sub_about')
+        if not sub_name or not sub_about:
+            return {"message": "sub_name and sub_about are required."}, 400
+
+        existing_subject = Subject.query.filter_by(sub_name=sub_name, sub_about=sub_about).first()
+        existing_sub_only = Subject.query.filter_by(sub_name=sub_name).first()
+
+        if existing_sub_only:
+            if existing_subject:
+                return {"message": "Subject with this NAME and DESC already exists."}, 409
+            return {"message": "Subject with this NAME already exists"}, 409
+
+        subject = Subject(sub_name=sub_name, sub_about=sub_about)
+        db.session.add(subject)
+        db.session.commit()
+        return {
+            "message": "Subject created",
+            "subject": {
+                "sub_id": subject.sub_id,
+                "sub_name": subject.sub_name,
+                "sub_about": subject.sub_about
+            }
+        }, 201
+
+class SubjectDetail(Resource):
+    @auth_required('token')
+    def get(self, sub_id):
+        subject = Subject.query.get(sub_id)
+        if not subject:
+            return {"message": "Subject not found"}, 404
+        return {
+            "sub_id": subject.sub_id,
+            "sub_name": subject.sub_name,
+            "sub_about": subject.sub_about
+        }, 200
+
+    @roles_required('admin')
+    def put(self, sub_id):
+        subject = Subject.query.get(sub_id)
+        if not subject:
+            return {"message": "Subject not found"}, 404
+        data = request.get_json()
+        sub_name = data.get('sub_name')
+        sub_about = data.get('sub_about')
+        if not sub_name or not sub_about:
+            return {"message": "sub_name and sub_about are required."}, 400
+        subject.sub_name = sub_name
+        subject.sub_about = sub_about
+        db.session.commit()
+        return {
+            "message": "Subject updated",
+            "subject": {
+                "sub_id": subject.sub_id,
+                "sub_name": subject.sub_name,
+                "sub_about": subject.sub_about
+            }
+        }, 200
+
+    @roles_required('admin')
+    def delete(self, sub_id):
+        subject = Subject.query.get(sub_id)
+        if not subject:
+            return {"message": "Subject not found"}, 404
+        db.session.delete(subject)
+        db.session.commit()
+        return {"message": "Subject deleted"}, 200
+
+
+
+
+
+
+
+# Chapter Classes
+class ChapterList(Resource):
+    @auth_required('token')
+    def get(self):
+        chapters = Chapter.query.all()
+        return [
+            {
+                "chap_id": c.chap_id,
+                "chap_name": c.chap_name,
+                "chap_about": c.chap_about,
+                "subject_id": c.subject_id
+            } for c in chapters
+        ], 200
+
+    @roles_required('admin')
+    def post(self):
+        data = request.get_json()
+        chap_name = data.get('chap_name')
+        chap_about = data.get('chap_about')
+        subject_id = data.get('subject_id')
+        if not all([chap_name, chap_about, subject_id]):
+            return {"message": "chap_name, chap_about, and subject_id are required."}, 400
+
+        existing_chap = Chapter.query.filter_by(chap_name=chap_name, subject_id=subject_id).first()
+        existing_chap_only = Chapter.query.filter_by(chap_name=chap_name).first()
+
+        if existing_chap_only:
+            if existing_chap:
+                return {"message": "Chapter with this NAME & DESC already exists."}, 409
+            return {"message": "Chapter with this NAME already exists."}, 409
+
+        chapter = Chapter(chap_name=chap_name, chap_about=chap_about, subject_id=subject_id)
+        db.session.add(chapter)
+        db.session.commit()
+        return {
+            "message": "Chapter created",
+            "chapter": {
+                "chap_id": chapter.chap_id,
+                "chap_name": chapter.chap_name,
+                "chap_about": chapter.chap_about,
+                "subject_id": chapter.subject_id
+            }
+        }, 201
+
+class ChapterDetail(Resource):
+    @auth_required('token')
+    def get(self, chap_id):
+        chapter = Chapter.query.get(chap_id)
+        if not chapter:
+            return {"message": "Chapter not found"}, 404
+        return {
+            "chap_id": chapter.chap_id,
+            "chap_name": chapter.chap_name,
+            "chap_about": chapter.chap_about,
+            "subject_id": chapter.subject_id
+        }, 200
+
+    @roles_required('admin')
+    def put(self, chap_id):
+        chapter = Chapter.query.get(chap_id)
+        if not chapter:
+            return {"message": "Chapter not found"}, 404
+        data = request.get_json()
+        chap_name = data.get('chap_name')
+        chap_about = data.get('chap_about')
+        subject_id = data.get('subject_id')
+        if not all([chap_name, chap_about, subject_id]):
+            return {"message": "chap_name, chap_about, and subject_id are required."}, 400
+
+        existing_chap = Chapter.query.filter_by(chap_name=chap_name, subject_id=subject_id).first()
+        if existing_chap and existing_chap.chap_id != chap_id:
+            return {"message": "Chapter with this name already exists for this subject."}, 409
+
+        chapter.chap_name = chap_name
+        chapter.chap_about = chap_about
+        chapter.subject_id = subject_id
+        db.session.commit()
+        return {
+            "message": "Chapter updated",
+            "chapter": {
+                "chap_id": chapter.chap_id,
+                "chap_name": chapter.chap_name,
+                "chap_about": chapter.chap_about,
+                "subject_id": chapter.subject_id
+            }
+        }, 200
+
+    @roles_required('admin')
+    def delete(self, chap_id):
+        chapter = Chapter.query.get(chap_id)
+        if not chapter:
+            return {"message": "Chapter not found"}, 404
+        db.session.delete(chapter)
+        db.session.commit()
+        return {"message": "Chapter deleted"}, 200
+
+
+
+
+
+
+
+
+#Quizzes Class
+class QuizList(Resource):
+    @auth_required('token')
+    def get(self):
+        quizzes = Quiz.query.all()
+        result = []
+        for q in quizzes:
+            # Get the related chapter and subject
+            chapter = Chapter.query.get(q.ch_id)
+            subject = Subject.query.get(chapter.subject_id) if chapter else None
+            # Count questions for this quiz
+            num_questions = Questions.query.filter_by(quiz_id=q.qz_id).count()
+            result.append({
+                "qz_id": q.qz_id,
+                "qz_name": q.qz_name,
+                "num_questions": num_questions,
+                "subject": subject.sub_name if subject else None,
+                "chapter": chapter.chap_name if chapter else None,
+                "date": q.date,
+                "time": q.time,
+                "time_dur": q.time_dur
+            })
+        return result, 200
+
+    @roles_required('admin')
+    def post(self):
+        data = request.get_json()
+        qz_name = data.get('qz_name')
+        date = data.get('date')
+        time = data.get('time')
+        time_dur = data.get('time_dur')
+        ch_id = data.get('ch_id')
+        if not all([qz_name, date, time, time_dur, ch_id]):
+            return {"message": "qz_name, date, time, time_dur, and ch_id are required."}, 400
+
+        # Prevent duplicate quiz name under the same chapter
+        existing_quiz = Quiz.query.filter_by(qz_name=qz_name, ch_id=ch_id).first()
+        existing_quiz_only = Quiz.query.filter_by(qz_name=qz_name).first()
+        if existing_quiz_only:
+            if existing_quiz:
+                return {"message": "Quiz with this NAME & Desc."}, 409
+            return {"message": "Quiz with this NAME exists."}, 0
+
+        quiz = Quiz(qz_name=qz_name, date=date, time=time, time_dur=time_dur, ch_id=ch_id)
+        db.session.add(quiz)
+        db.session.commit()
+        return {
+            "message": "Quiz created",
+            "quiz": {
+                "qz_id": quiz.qz_id,
+                "qz_name": quiz.qz_name,
+                "date": quiz.date,
+                "time": quiz.time,
+                "time_dur": quiz.time_dur,
+                "ch_id": quiz.ch_id
+            }
+        }, 201
+
+class QuizDetail(Resource):
+    @auth_required('token')
+    def get(self, qz_id):
+        quiz = Quiz.query.get(qz_id)
+        if not quiz:
+            return {"message": "Quiz not found"}, 404
+        return {
+            "qz_id": quiz.qz_id,
+            "qz_name": quiz.qz_name,
+            "date": quiz.date,
+            "time": quiz.time,
+            "time_dur": quiz.time_dur,
+            "ch_id": quiz.ch_id
+        }, 200
+
+    @roles_required('admin')
+    def put(self, qz_id):
+        quiz = Quiz.query.get(qz_id)
+        if not quiz:
+            return {"message": "Quiz not found"}, 404
+        data = request.get_json()
+        qz_name = data.get('qz_name')
+        date = data.get('date')
+        time = data.get('time')
+        time_dur = data.get('time_dur')
+        ch_id = data.get('ch_id')
+        if not all([qz_name, date, time, time_dur, ch_id]):
+            return {"message": "qz_name, date, time, time_dur, and ch_id are required."}, 400
+
+        # Prevent duplicate on update
+        existing_quiz = Quiz.query.filter_by(qz_name=qz_name, ch_id=ch_id).first()
+        if existing_quiz and existing_quiz.qz_id != qz_id:
+            return {"message": "Quiz with this name already exists for this chapter."}, 409
+
+        quiz.qz_name = qz_name
+        quiz.date = date
+        quiz.time = time
+        quiz.time_dur = time_dur
+        quiz.ch_id = ch_id
+        db.session.commit()
+        return {
+            "message": "Quiz updated",
+            "quiz": {
+                "qz_id": quiz.qz_id,
+                "qz_name": quiz.qz_name,
+                "date": quiz.date,
+                "time": quiz.time,
+                "time_dur": quiz.time_dur,
+                "ch_id": quiz.ch_id
+            }
+        }, 200
+
+    @roles_required('admin')
+    def delete(self, qz_id):
+        quiz = Quiz.query.get(qz_id)
+        if not quiz:
+            return {"message": "Quiz not found"}, 404
+        db.session.delete(quiz)
+        db.session.commit()
+        return {"message": "Quiz deleted"}, 200
+
+
+
+
+
+
+
+
+
+#Questions Class
+from flask_security import current_user
+
+class QuestionsList(Resource):
+    @auth_required('token')
+    def get(self):
+        quiz_id = request.args.get('quiz_id')
+        query = Questions.query
+        if quiz_id:
+            query = query.filter_by(quiz_id=quiz_id)
+        questions = query.all()
+
+        result = []
+        for q in questions:
+            question_data = {
+                "ques_id": q.ques_id,
+                "quiz_id": q.quiz_id,
+                "ques_stat": q.ques_stat,
+                "opt_1": q.opt_1,
+                "opt_2": q.opt_2,
+                "opt_3": q.opt_3,
+                "opt_4": q.opt_4
+            }
+            # Only include opt_c if current user is admin
+            if 'admin' in [role.name for role in current_user.roles]:
+                question_data["opt_c"] = q.opt_c
+            result.append(question_data)
+        return result, 200
+
+    @roles_required('admin')
+    def post(self):
+        data = request.get_json()
+        quiz_id = data.get('quiz_id')
+        ques_stat = data.get('ques_stat')
+        opt_1 = data.get('opt_1')
+        opt_2 = data.get('opt_2')
+        opt_3 = data.get('opt_3')
+        opt_4 = data.get('opt_4')
+        opt_c = data.get('opt_c')
+        if not all([quiz_id, ques_stat, opt_1, opt_2, opt_3, opt_4, opt_c]):
+            return {"message": "All question fields are required."}, 400
+
+        # Prevent duplicate question in same quiz
+        existing_question = Questions.query.filter_by(quiz_id=quiz_id, ques_stat=ques_stat).first()
+        if existing_question:
+            return {"message": "Question already exists in this quiz."}, 409
+
+        question = Questions(
+            quiz_id=quiz_id,
+            ques_stat=ques_stat,
+            opt_1=opt_1,
+            opt_2=opt_2,
+            opt_3=opt_3,
+            opt_4=opt_4,
+            opt_c=opt_c
+        )
+        db.session.add(question)
+        db.session.commit()
+        return {
+            "message": "Question created",
+            "question": {
+                "ques_id": question.ques_id,
+                "quiz_id": question.quiz_id,
+                "ques_stat": question.ques_stat,
+                "opt_1": question.opt_1,
+                "opt_2": question.opt_2,
+                "opt_3": question.opt_3,
+                "opt_4": question.opt_4,
+                "opt_c": question.opt_c
+            }
+        }, 201
+
+class QuestionsDetail(Resource):
+    @auth_required('token')
+    def get(self, ques_id):
+        question = Questions.query.get(ques_id)
+        if not question:
+            return {"message": "Question not found"}, 404
+        # Do NOT return opt_c to users attempting the quiz!
+        return {
+            "ques_id": question.ques_id,
+            "quiz_id": question.quiz_id,
+            "ques_stat": question.ques_stat,
+            "opt_1": question.opt_1,
+            "opt_2": question.opt_2,
+            "opt_3": question.opt_3,
+            "opt_4": question.opt_4
+        }, 200
+
+    @roles_required('admin')
+    def put(self, ques_id):
+        question = Questions.query.get(ques_id)
+        if not question:
+            return {"message": "Question not found"}, 404
+        data = request.get_json()
+        ques_stat = data.get('ques_stat')
+        opt_1 = data.get('opt_1')
+        opt_2 = data.get('opt_2')
+        opt_3 = data.get('opt_3')
+        opt_4 = data.get('opt_4')
+        opt_c = data.get('opt_c')
+        if not all([ques_stat, opt_1, opt_2, opt_3, opt_4, opt_c]):
+            return {"message": "All question fields are required."}, 400
+
+        question.ques_stat = ques_stat
+        question.opt_1 = opt_1
+        question.opt_2 = opt_2
+        question.opt_3 = opt_3
+        question.opt_4 = opt_4
+        question.opt_c = opt_c
+        db.session.commit()
+        return {
+            "message": "Question updated",
+            "question": {
+                "ques_id": question.ques_id,
+                "quiz_id": question.quiz_id,
+                "ques_stat": question.ques_stat,
+                "opt_1": question.opt_1,
+                "opt_2": question.opt_2,
+                "opt_3": question.opt_3,
+                "opt_4": question.opt_4,
+                "opt_c": question.opt_c
+            }
+        }, 200
+
+    @roles_required('admin')
+    def delete(self, ques_id):
+        question = Questions.query.get(ques_id)
+        if not question:
+            return {"message": "Question not found"}, 404
+        db.session.delete(question)
+        db.session.commit()
+        return {"message": "Question deleted"}, 200

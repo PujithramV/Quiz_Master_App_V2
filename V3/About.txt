@@ -1,0 +1,6 @@
+Continue from V2 :
+
+Included all CRUD operations for Subjects, Chapters, Quizzes, Questions...
+User Dashboard DATA is visible in GET request
+
+in V4, we'll try to implement - Forgot Password, Quiz Submission & Storing Scores for right answers

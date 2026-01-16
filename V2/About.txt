@@ -1,0 +1,5 @@
+Continuation of V1...
+
+on V2 : Now, we can do CRUD Operations for "Subjects" DB for ADMIN only and READ (GET) Operations for other USERS
+
+next V3 will be on doing the same with other DB Models like : Chapters, Quizzes, Questions

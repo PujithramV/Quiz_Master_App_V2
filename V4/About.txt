@@ -1,0 +1,6 @@
+Major parts of the project is done here, continuing V3...
+
+We've added User Side dashboard almost completely...
+Admin side need to do some changes
+
+Need to add Frogot Pass, Profile updation in V5
